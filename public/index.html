@@ -123,14 +123,14 @@ async function measureLatency(){
   return{latency:+latency.toFixed(1),jitter:+jitter.toFixed(1),packetLoss:+(lost/20*100).toFixed(1)};
 }
 async function measureDownload(){
-  const start=performance.now();
-  const res=await fetch('/api/download?mb=5&x='+Date.now(),{cache:'no-store'});
-  const buf=await res.arrayBuffer();
-  const sec=(performance.now()-start)/1000;
-  return +(buf.byteLength*8/sec/1e6).toFixed(2);
+  const res=await fetch('/api/download?mb=10&x='+Date.now(),{cache:'no-store'});
+  const reader=res.body.getReader();let received=0;const start=performance.now();
+  while(true){const {done,value}=await reader.read();if(done)break;received+=value.length;}
+  const seconds=(performance.now()-start)/1000;
+  return +((received*8/1e6)/seconds).toFixed(2);
 }
 async function measureUpload(){
-  const payload=new Uint8Array(2*1024*1024);
+  const payload=new Uint8Array(5*1024*1024);crypto.getRandomValues(payload.subarray(0,65536));for(let i=65536;i<payload.length;i+=65536)payload.set(payload.subarray(0,65536),i);
   for(let i=0;i<payload.length;i+=65536)crypto.getRandomValues(payload.subarray(i,Math.min(i+65536,payload.length)));
   const start=performance.now();
   await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:payload});
@@ -143,9 +143,9 @@ $('run').onclick=async()=>{
     $('status').textContent='Step 1/4: Measuring latency, jitter and packet loss with 20 HTTP ping requests...';
     const a=await measureLatency();
     $('mLatency').textContent=fmt(a.latency,'ms');$('mJitter').textContent=fmt(a.jitter,'ms');$('mLoss').textContent=fmt(a.packetLoss,'%');
-    $('status').textContent='Step 2/4: Measuring download throughput (5 MB)...';$('progress').style.width='60%';
-    const download=await measureDownload();$('mDownload').textContent=fmt(download,'Mbps');
-    $('status').textContent='Step 3/4: Measuring upload throughput (2 MB)...';$('progress').style.width='80%';
+    $('status').textContent='Step 2/4: Measuring download throughput (10 MB, no cache)...';$('progress').style.width='60%';
+    const download=await measureDownload();$('mDownload').textContent=fmt(download,'Mbps')+' ('+Math.round(download*125)+' KB/s)';
+    $('status').textContent='Step 3/4: Measuring upload throughput (5 MB)...';$('progress').style.width='80%';
     const upload=await measureUpload();$('mUpload').textContent=fmt(upload,'Mbps');
     $('status').textContent='Step 4/4: Saving result, mapping subnet and running diagnosis...';$('progress').style.width='95%';
     const res=await fetch('/api/results',{method:'POST',headers:{'Content-Type':'application/json'},
