@@ -4,7 +4,43 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>#map{height:380px;border-radius:14px;z-index:1}.leaflet-container{background:#0b1224}</style>
+<style>
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}
+body{margin:0;background:#000;color:#f5f7fa}
+header{padding:22px 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#000;border-bottom:1px solid #1f2937}
+h1{margin:0;font-size:30px;letter-spacing:-.5px}h2{margin-top:0;font-size:20px}
+.sub,.muted{color:#9ca3af}
+main{padding:22px;max-width:1280px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:#0a0a0a;border:1px solid #1f2937;border-radius:16px;padding:20px}
+.full{grid-column:1/-1}
+button{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:14px 18px;font-weight:700;cursor:pointer;width:100%;font-size:15px}
+button:hover{background:#1d4ed8}button:disabled{opacity:.55;cursor:wait}
+select,input{width:100%;padding:13px;border-radius:12px;border:1px solid #374151;background:#111827;color:#fff;margin:8px 0 14px;font-size:15px}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.metric{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:16px;text-align:center}
+.metric b{font-size:22px;display:block;margin-top:6px;color:#fff}
+.metric span{color:#9ca3af;font-size:13px}
+.locations{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.loc{background:#111827;border:1px solid #1f2937;border-left:6px solid #6b7280;border-radius:14px;padding:16px}
+.loc.green{border-left-color:#22c55e}.loc.yellow{border-left-color:#eab308}.loc.red{border-left-color:#ef4444}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px;border-bottom:1px solid #1f2937;text-align:left}
+th{color:#9ca3af}
+.progress{height:10px;background:#1f2937;border-radius:99px;overflow:hidden;margin:14px 0}
+.progress div{height:100%;width:0;background:#2563eb;transition:width .4s}
+.concepts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.concept{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:16px;line-height:1.55;color:#d1d5db}
+.concept b{color:#fff}
+.badge{background:#2563eb;color:#fff;padding:8px 14px;border-radius:99px;font-weight:700;height:fit-content}
+#map{height:380px;border-radius:14px;z-index:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:9999;padding:18px}
+.modal-box{background:#0a0a0a;border:1px solid #374151;border-radius:20px;max-width:620px;width:100%;padding:28px;max-height:92vh;overflow:auto}
+.flow{display:flex;align-items:stretch;gap:8px;margin:18px 0;flex-wrap:wrap}
+.flow .step{flex:1;min-width:105px;background:#111827;border:1px solid #1f2937;border-radius:14px;padding:14px 10px;text-align:center;font-size:13px;color:#d1d5db}
+.flow .step b{display:block;color:#60a5fa;font-size:15px;margin-bottom:6px}
+.flow .arrow{align-self:center;color:#2563eb;font-weight:900;font-size:20px}
+@media(max-width:850px){main{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
 <style>
 *{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}body{margin:0;background:#070b14;color:#e8edf7}
 header{padding:22px 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#0b1224,#111827);border-bottom:1px solid #1f2a44}
@@ -29,6 +65,17 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left
 footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
 @media(max-width:900px){.grid{grid-template-columns:1fr}main{padding:16px}header{padding:18px}}
 </style></head><body>
+<div class="modal" id="welcomeModal"><div class="modal-box">
+<h2>CampusNet Monitor</h2>
+<p class="muted">UET Lahore campus network quality, measured by students, for students.</p>
+<div class="flow">
+<div class="step"><b>1. You test</b>Your device measures latency, loss and speed where you are sitting.</div><div class="arrow">→</div>
+<div class="step"><b>2. Result saved</b>Your result is stored in the public database with its location.</div><div class="arrow">→</div>
+<div class="step"><b>3. Everyone sees</b>Students anywhere can see live network quality of every campus place.</div>
+</div>
+<p><b>Privacy notice:</b> Your test results, selected location and network measurements will be used publicly on this dashboard for campus network monitoring. No personal account or password is collected.</p>
+<button id="acceptBtn">I Understand, Continue</button>
+</div></div>
 <header><div><h1>Campus<span>Net</span> Monitor</h1><div class="sub">Campus Network Quality Monitoring and Diagnosis System • CSC-203L Computer Networks Lab</div></div>
 <div class="badge" id="dbBadge">Checking database...</div></header>
 <main>
@@ -205,5 +252,6 @@ document.getElementById('locateBtn').onclick=()=>{
     else{st.textContent=' GPS location found, but nearest listed place '+best+' is about '+Math.round(bestD)+' m away, so nothing was auto-selected. Please tap your place on the map.';}
   },err=>{st.textContent=' Location permission denied. Please select your place from the map or list.';},
   {enableHighAccuracy:true,timeout:10000});};
+document.getElementById('acceptBtn').onclick=()=>{document.getElementById('welcomeModal').style.display='none';};
 load().catch(e=>{$('status').textContent='Could not load dashboard: '+e.message;});
 </script></body></html>
