@@ -40,6 +40,16 @@ th{color:#9ca3af}
 .flow .step b{display:block;color:#60a5fa;font-size:15px;margin-bottom:6px}
 .flow .arrow{align-self:center;color:#2563eb;font-weight:900;font-size:20px}
 @media(max-width:850px){main{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+
+body,header,main{background:#000!important}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.bar{height:10px;background:#1f2937;border-radius:99px;overflow:hidden;margin:14px 0}
+.bar i{display:block;height:100%;width:0;background:#2563eb;transition:width .4s}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b7280;margin-right:8px}
+.dot.green{background:#22c55e}.dot.yellow{background:#eab308}.dot.red{background:#ef4444}
+footer{padding:22px;text-align:center;color:#9ca3af;border-top:1px solid #1f2937;background:#000}
+h1 span{color:#3b82f6}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
 </style>
 <style>
 *{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}body{margin:0;background:#070b14;color:#e8edf7}
@@ -80,9 +90,13 @@ footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
 <div class="badge" id="dbBadge">Checking database...</div></header>
 <main>
 <section class="grid">
+<div class="card full"><h2>UET Lahore Main Campus Map</h2>
+<p class="muted">Allow location permission to detect your nearest campus place, or tap a marker to select it.</p>
+<button id="locateBtn" style="width:auto;padding:12px 18px;margin:0 0 12px">Use My Location</button>
+<span id="locateStatus" class="muted"></span><div id="map"></div></div>
 <div class="card"><h2>Run Network Test</h2>
 <label>Your campus location</label><select id="location"></select>
-<div style="display:flex;gap:8px"><input id="newLoc" placeholder="Add real location e.g. Main Library Floor 2" style="flex:1;padding:12px;border-radius:12px;border:1px solid #2a3c61;background:#111c33;color:#fff">
+<div style="display:flex;gap:8px"><input id="newLoc" placeholder="Add real location e.g. Main Library Floor 2" style="flex:1;margin:0">
 <button id="addLoc" style="width:auto;padding:12px 16px;margin:0">Add</button></div><br>
 <button id="run">Start Test</button>
 <div class="bar"><i id="progress"></i></div>
@@ -96,29 +110,11 @@ footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
 <div class="metric"><span>Upload</span><b id="mUpload">—</b></div>
 </div></div>
 <div class="card"><h2>Live Location Dashboard</h2><div class="locations" id="locations"></div>
-<p id="prediction" style="color:#bae6fd;line-height:1.6"></p><p id="anomalies" style="color:#fca5a5;line-height:1.6"></p></div>
+</div>
 <div class="card full"><h2>Network Quality Over Time</h2><canvas id="chart"></canvas></div>
 <div class="card full"><h2>Recent Test Results</h2><div style="overflow:auto"><table><thead><tr>
 <th>Time</th><th>Location</th><th>Latency</th><th>Jitter</th><th>Loss</th><th>Download</th><th>Upload</th><th>Subnet</th><th>Diagnosis</th>
 </tr></thead><tbody id="rows"></tbody></table></div></div>
-<div class="card full"><h2>UET Lahore Main Campus Map</h2>
-<p class="muted">Allow location permission to detect your nearest campus place, or tap a marker to select it.</p>
-<button id="locateBtn" style="width:auto;padding:12px 18px;margin:0 0 12px">Use My Location</button>
-<span id="locateStatus" class="muted"></span><div id="map"></div></div>
-<div class="card full"><h2>UET eduroam — Connection Info</h2><div class="concepts">
-<div class="concept"><b>Your connection</b><br><span id="connInfo">Checking browser connection info...</span></div>
-<div class="concept"><b>eduroam at UET</b><br>Connect with your university credentials using WPA2-Enterprise (802.1X). Your device authenticates through RADIUS before joining the campus network.</div>
-<div class="concept"><b>How to test on eduroam</b><br>Join eduroam, select your real location above, run the test, and compare locations and peak hours on the dashboard.</div>
-<div class="concept"><b>Slow on eduroam?</b><br>High latency with good speed usually means a busy access point. Packet loss points to weak signal or interference. Move closer to the AP and test again.</div>
-</div></div>
-<div class="card full"><h2>Computer Networks Concepts Demonstrated</h2><div class="concepts">
-<div class="concept"><b>Client-Server + HTTP/HTTPS</b><br>Browser sends REST requests to the Node.js server; results are saved through an API.</div>
-<div class="concept"><b>WebSocket / TCP</b><br>Socket.IO keeps a live connection for RTT ping tests and instant dashboard updates.</div>
-<div class="concept"><b>Latency, Jitter, Loss</b><br>Round-trip time is measured repeatedly; variation is jitter and timed-out pings count as loss.</div>
-<div class="concept"><b>Throughput</b><br>Known-size download and upload payloads are timed to calculate Mbps.</div>
-<div class="concept"><b>IP Addressing + Subnetting</b><br>Server reads the client IP and maps it to a /24 subnet and campus VLAN label.</div>
-<div class="concept"><b>Layered Diagnosis + Security</b><br>Rules explain likely causes. API uses validation and rate limiting; Wireshark can verify packets.</div>
-</div></div>
 </section></main>
 <footer>Group 3: Musab Dawood (2025-APC-65) • Umar Husnain (2025-APC-56) • Atteq ur Rahman (2025-APC-61) • M. Hassan (2025-APC-102)<br>
 Supervisor: Manal Iftikhar • Institute of Data Science, UET Lahore</footer>
