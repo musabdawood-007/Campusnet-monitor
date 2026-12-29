@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { createClient } = require('@libsql/client/web');
 let _db;
 function db(){ if(!_db){ if(!process.env.TURSO_URL) throw new Error('TURSO_URL env var is missing in Vercel settings'); _db=createClient({ url: process.env.TURSO_URL, authToken: process.env.TURSO_AUTH_TOKEN }); } return _db; }
-const DEFAULTS = ['Main Library','CS Block','Engineering Block','Hostel','Cafeteria','Main Gate','Lecture Hall A','Admin Block'];
+const DEFAULTS = ["Admin Block", "Institute of Business and Management (IBM)", "Architecture Department", "City and Regional Planning Department", "Computer Science Department", "Lecture Theaters", "Civil Engineering Department", "Transportation Engineering Department", "SSE Cafe", "Girls Computing Block", "Main Block Auditorium"];
 let ready;
 async function init(){ if(!ready){ ready=(async()=>{
   await db().execute('CREATE TABLE IF NOT EXISTS locations (name TEXT PRIMARY KEY)');
