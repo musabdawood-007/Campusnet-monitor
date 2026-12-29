@@ -167,11 +167,12 @@ setInterval(async()=>{try{render(await fetch('/api/results').then(r=>r.json()));
 (function(){const c=navigator.connection;const el=document.getElementById('connInfo');
 el.textContent=c?`Type: ${c.effectiveType||'unknown'} | Downlink estimate: ${c.downlink||'?'} Mbps | RTT estimate: ${c.rtt||'?'} ms`:'Browser does not expose connection info. Run the test for real measurements.';})();
 const UET_PLACES=[
-['Admin Block',31.5796,74.3568],['Institute of Business and Management (IBM)',31.5784,74.3596],
-['Architecture Department',31.5804,74.3554],['City and Regional Planning Department',31.5800,74.3546],
-['Computer Science Department',31.5778,74.3582],['Lecture Theaters',31.5788,74.3574],
-['Civil Engineering Department',31.5808,74.3578],['Transportation Engineering Department',31.5814,74.3562],
-['SSC Cafe',31.5782,74.3560],['Computing Block',31.5774,74.3572],['Main Block Auditorium',31.5792,74.3588]];
+['Hostel',31.5790,74.3528],['Institute of Business and Management (IBM)',31.5786,74.3542],
+['Architecture Department',31.5802,74.3558],['City and Regional Planning Department',31.5798,74.3558],
+['Admin Block',31.5794,74.3570],['Civil Engineering Department',31.5800,74.3572],
+['Transportation Engineering Department',31.5808,74.3564],['Lecture Theaters',31.5786,74.3572],
+['Computer Science Department',31.5778,74.3584],['Computing Block',31.5774,74.3574],
+['SSC Cafe',31.5780,74.3552],['Main Block Auditorium',31.5788,74.3592]];
 const campusBounds=L.latLngBounds([31.5745,74.3515],[31.5835,74.3625]);
 const map=L.map('map',{maxBounds:campusBounds,maxBoundsViscosity:1}).fitBounds(campusBounds);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
@@ -189,10 +190,15 @@ document.getElementById('locateBtn').onclick=()=>{
     const {latitude:lat,longitude:lng,accuracy}=pos.coords;
     L.circleMarker([lat,lng],{radius:8,color:'#22c55e'}).addTo(map).bindPopup('You are here').openPopup();
     map.setView([lat,lng],17);
+    const R=6371000,toRad=x=>x*Math.PI/180;
+    const dist=(a,b,c,d)=>{const dLat=toRad(c-a),dLng=toRad(d-b);
+      const x=Math.sin(dLat/2)**2+Math.cos(toRad(a))*Math.cos(toRad(c))*Math.sin(dLng/2)**2;
+      return 2*R*Math.asin(Math.sqrt(x));};
     let best=null,bestD=1e18;
-    for(const [name,plat,plng] of UET_PLACES){const d=(lat-plat)**2+(lng-plng)**2;if(d<bestD){bestD=d;best=name;}}
-    selectPlace(best);
-    st.textContent=' Nearest place detected: '+best+' (accuracy about '+Math.round(accuracy)+' m)';
+    for(const [name,plat,plng] of UET_PLACES){const d=dist(lat,lng,plat,plng);if(d<bestD){bestD=d;best=name;}}
+    if(bestD<=150){selectPlace(best);
+      st.textContent=' GPS detected nearest place: '+best+' (about '+Math.round(bestD)+' m away, GPS accuracy '+Math.round(accuracy)+' m)';}
+    else{st.textContent=' GPS location found, but nearest listed place '+best+' is about '+Math.round(bestD)+' m away, so nothing was auto-selected. Please tap your place on the map.';}
   },err=>{st.textContent=' Location permission denied. Please select your place from the map or list.';},
   {enableHighAccuracy:true,timeout:10000});};
 load().catch(e=>{$('status').textContent='Could not load dashboard: '+e.message;});
