@@ -10,7 +10,7 @@ body{margin:0;background:#000;color:#f5f7fa}
 header{padding:22px 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#000;border-bottom:1px solid #1f2937}
 h1{margin:0;font-size:30px;letter-spacing:-.5px}h2{margin-top:0;font-size:20px}
 .sub,.muted{color:#9ca3af}
-main{padding:22px;max-width:1280px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+main{padding:22px;max-width:1280px;margin:auto}
 .card{background:#0a0a0a;border:1px solid #1f2937;border-radius:16px;padding:20px}
 .full{grid-column:1/-1}
 button{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:14px 18px;font-weight:700;cursor:pointer;width:100%;font-size:15px}
@@ -39,10 +39,10 @@ th{color:#9ca3af}
 .flow .step{flex:1;min-width:105px;background:#111827;border:1px solid #1f2937;border-radius:14px;padding:14px 10px;text-align:center;font-size:13px;color:#d1d5db}
 .flow .step b{display:block;color:#60a5fa;font-size:15px;margin-bottom:6px}
 .flow .arrow{align-self:center;color:#2563eb;font-weight:900;font-size:20px}
-@media(max-width:850px){main{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:850px){main{padding:14px}.metrics{grid-template-columns:repeat(2,1fr)}}
 
 body,header,main{background:#000!important}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid{display:grid;grid-template-columns:1fr;gap:18px;width:100%}
 .bar{height:10px;background:#1f2937;border-radius:99px;overflow:hidden;margin:14px 0}
 .bar i{display:block;height:100%;width:0;background:#2563eb;transition:width .4s}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b7280;margin-right:8px}
@@ -51,30 +51,7 @@ footer{padding:22px;text-align:center;color:#9ca3af;border-top:1px solid #1f2937
 h1 span{color:#3b82f6}
 @media(max-width:850px){.grid{grid-template-columns:1fr}}
 </style>
-<style>
-*{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}body{margin:0;background:#070b14;color:#e8edf7}
-header{padding:22px 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#0b1224,#111827);border-bottom:1px solid #1f2a44}
-h1{margin:0;font-size:30px}h1 span{color:#38bdf8}.sub{color:#9fb0cc;margin-top:5px}
-.badge{padding:8px 13px;border:1px solid #24406e;border-radius:999px;color:#bae6fd;height:fit-content}
-main{padding:22px 28px;max-width:1400px;margin:auto}
-.grid{display:grid;grid-template-columns:380px 1fr;gap:18px}.card{background:#0d1528;border:1px solid #1e2b47;border-radius:18px;padding:20px}
-h2{margin:0 0 14px;font-size:19px}label{color:#9fb0cc;font-size:13px}
-select,button{width:100%;padding:13px;border-radius:12px;border:1px solid #2a3c61;background:#111c33;color:#fff;font-size:15px;margin:7px 0 14px}
-button{background:#0284c7;border-color:#0284c7;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
-.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:#0a1120;border:1px solid #1c2945;border-radius:14px;padding:14px}
-.metric b{display:block;font-size:25px;color:#7dd3fc}.metric span{color:#93a7c7;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-#status{color:#cbd5e1;line-height:1.55;min-height:48px}.bar{height:9px;background:#16233e;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:.4s}
-.locations{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-.loc{background:#0a1120;border:1px solid #1c2945;border-radius:15px;padding:15px}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
-.green{background:#22c55e}.yellow{background:#eab308}.red{background:#ef4444}.grey{background:#64748b}
-.loc small{color:#93a7c7;line-height:1.5;display:block;margin-top:7px}
-table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:9px;border-bottom:1px solid #1c2945}th{color:#93a7c7}
-.pill{padding:3px 9px;border-radius:99px;font-weight:700}.pill.green{background:#14532d}.pill.yellow{background:#713f12}.pill.red{background:#7f1d1d}
-.concepts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.concept{background:#0a1120;border:1px solid #1c2945;border-radius:15px;padding:15px;line-height:1.55;color:#b8c6de}
-.concept b{color:#7dd3fc}.full{grid-column:1/-1}canvas{max-height:300px}
-footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
-@media(max-width:900px){.grid{grid-template-columns:1fr}main{padding:16px}header{padding:18px}}
-</style></head><body>
+</head><body>
 <div class="modal" id="welcomeModal"><div class="modal-box">
 <h2>CampusNet Monitor</h2>
 <p class="muted">UET Lahore campus network quality, measured by students, for students.</p>
