@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CampusNet Monitor — Campus Network Quality</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}
+body{margin:0;background:#000;color:#f5f7fa}
+header{padding:22px 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#000;border-bottom:1px solid #1f2937}
+h1{margin:0;font-size:30px;letter-spacing:-.5px}h2{margin-top:0;font-size:20px}
+.sub,.muted{color:#9ca3af}
+main{padding:22px;max-width:1280px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:#0a0a0a;border:1px solid #1f2937;border-radius:16px;padding:20px}
+.full{grid-column:1/-1}
+button{background:#2563eb;color:#fff;border:0;border-radius:12px;padding:14px 18px;font-weight:700;cursor:pointer;width:100%;font-size:15px}
+button:hover{background:#1d4ed8}button:disabled{opacity:.55;cursor:wait}
+select,input{width:100%;padding:13px;border-radius:12px;border:1px solid #374151;background:#111827;color:#fff;margin:8px 0 14px;font-size:15px}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.metric{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:16px;text-align:center}
+.metric b{font-size:22px;display:block;margin-top:6px;color:#fff}
+.metric span{color:#9ca3af;font-size:13px}
+.locations{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.loc{background:#111827;border:1px solid #1f2937;border-left:6px solid #6b7280;border-radius:14px;padding:16px}
+.loc.green{border-left-color:#22c55e}.loc.yellow{border-left-color:#eab308}.loc.red{border-left-color:#ef4444}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px;border-bottom:1px solid #1f2937;text-align:left}
+th{color:#9ca3af}
+.progress{height:10px;background:#1f2937;border-radius:99px;overflow:hidden;margin:14px 0}
+.progress div{height:100%;width:0;background:#2563eb;transition:width .4s}
+.concepts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.concept{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:16px;line-height:1.55;color:#d1d5db}
+.concept b{color:#fff}
+.badge{background:#2563eb;color:#fff;padding:8px 14px;border-radius:99px;font-weight:700;height:fit-content}
+#map{height:380px;border-radius:14px;z-index:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:9999;padding:18px}
+.modal-box{background:#0a0a0a;border:1px solid #374151;border-radius:20px;max-width:620px;width:100%;padding:28px;max-height:92vh;overflow:auto}
+.flow{display:flex;align-items:stretch;gap:8px;margin:18px 0;flex-wrap:wrap}
+.flow .step{flex:1;min-width:105px;background:#111827;border:1px solid #1f2937;border-radius:14px;padding:14px 10px;text-align:center;font-size:13px;color:#d1d5db}
+.flow .step b{display:block;color:#60a5fa;font-size:15px;margin-bottom:6px}
+.flow .arrow{align-self:center;color:#2563eb;font-weight:900;font-size:20px}
+@media(max-width:850px){main{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+
+body,header,main{background:#000!important}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.bar{height:10px;background:#1f2937;border-radius:99px;overflow:hidden;margin:14px 0}
+.bar i{display:block;height:100%;width:0;background:#2563eb;transition:width .4s}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b7280;margin-right:8px}
+.dot.green{background:#22c55e}.dot.yellow{background:#eab308}.dot.red{background:#ef4444}
+footer{padding:22px;text-align:center;color:#9ca3af;border-top:1px solid #1f2937;background:#000}
+h1 span{color:#3b82f6}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
+</style>
+<style>
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}body{margin:0;background:#070b14;color:#e8edf7}
+header{padding:22px 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#0b1224,#111827);border-bottom:1px solid #1f2a44}
+h1{margin:0;font-size:30px}h1 span{color:#38bdf8}.sub{color:#9fb0cc;margin-top:5px}
+.badge{padding:8px 13px;border:1px solid #24406e;border-radius:999px;color:#bae6fd;height:fit-content}
+main{padding:22px 28px;max-width:1400px;margin:auto}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:18px}.card{background:#0d1528;border:1px solid #1e2b47;border-radius:18px;padding:20px}
+h2{margin:0 0 14px;font-size:19px}label{color:#9fb0cc;font-size:13px}
+select,button{width:100%;padding:13px;border-radius:12px;border:1px solid #2a3c61;background:#111c33;color:#fff;font-size:15px;margin:7px 0 14px}
+button{background:#0284c7;border-color:#0284c7;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:#0a1120;border:1px solid #1c2945;border-radius:14px;padding:14px}
+.metric b{display:block;font-size:25px;color:#7dd3fc}.metric span{color:#93a7c7;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+#status{color:#cbd5e1;line-height:1.55;min-height:48px}.bar{height:9px;background:#16233e;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:.4s}
+.locations{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.loc{background:#0a1120;border:1px solid #1c2945;border-radius:15px;padding:15px}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
+.green{background:#22c55e}.yellow{background:#eab308}.red{background:#ef4444}.grey{background:#64748b}
+.loc small{color:#93a7c7;line-height:1.5;display:block;margin-top:7px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:9px;border-bottom:1px solid #1c2945}th{color:#93a7c7}
+.pill{padding:3px 9px;border-radius:99px;font-weight:700}.pill.green{background:#14532d}.pill.yellow{background:#713f12}.pill.red{background:#7f1d1d}
+.concepts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.concept{background:#0a1120;border:1px solid #1c2945;border-radius:15px;padding:15px;line-height:1.55;color:#b8c6de}
+.concept b{color:#7dd3fc}.full{grid-column:1/-1}canvas{max-height:300px}
+footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
+@media(max-width:900px){.grid{grid-template-columns:1fr}main{padding:16px}header{padding:18px}}
+</style></head><body>
+<div class="modal" id="welcomeModal"><div class="modal-box">
+<h2>CampusNet Monitor</h2>
+<p class="muted">UET Lahore campus network quality, measured by students, for students.</p>
+<div class="flow">
+<div class="step"><b>1. You test</b>Your device measures latency, loss and speed where you are sitting.</div><div class="arrow">→</div>
+<div class="step"><b>2. Result saved</b>Your result is stored in the public database with its location.</div><div class="arrow">→</div>
+<div class="step"><b>3. Everyone sees</b>Students anywhere can see live network quality of every campus place.</div>
+</div>
+<p><b>Privacy notice:</b> Your test results, selected location and network measurements will be used publicly on this dashboard for campus network monitoring. No personal account or password is collected.</p>
+<button id="acceptBtn">I Understand, Continue</button>
+</div></div>
+<header><div><h1>Campus<span>Net</span> Monitor</h1><div class="sub">Campus Network Quality Monitoring and Diagnosis System • CSC-203L Computer Networks Lab</div></div>
+<div class="badge" id="dbBadge">Checking database...</div></header>
+<main>
+<section class="grid">
+<div class="card full"><h2>UET Lahore Main Campus Map</h2>
+<p class="muted">Allow location permission to detect your nearest campus place, or tap a marker to select it.</p>
+<button id="locateBtn" style="width:auto;padding:12px 18px;margin:0 0 12px">Use My Location</button>
+<span id="locateStatus" class="muted"></span><div id="map"></div></div>
+<div class="card"><h2>Run Network Test</h2>
+<label>Your campus location</label><select id="location"></select>
+<div style="display:flex;gap:8px"><input id="newLoc" placeholder="Add real location e.g. Main Library Floor 2" style="flex:1;margin:0">
+<button id="addLoc" style="width:auto;padding:12px 16px;margin:0">Add</button></div><br>
+<button id="run">Start Test</button>
+<div class="bar"><i id="progress"></i></div>
+<p id="status">Select your location and press Start Test. The browser will measure latency, jitter, packet loss, download and upload against this server.</p>
+<div class="metrics">
+<div class="metric"><span>Latency / RTT</span><b id="mLatency">—</b></div>
+<div class="metric"><span>Jitter</span><b id="mJitter">—</b></div>
+<div class="metric"><span>Packet Loss</span><b id="mLoss">—</b></div>
+<div class="metric"><span>Quality Score</span><b id="mQuality">—</b></div>
+<div class="metric"><span>Download</span><b id="mDownload">—</b></div>
+<div class="metric"><span>Upload</span><b id="mUpload">—</b></div>
+</div></div>
+<div class="card"><h2>Live Location Dashboard</h2><div class="locations" id="locations"></div>
+</div>
+<div class="card full"><h2>Network Quality Over Time</h2><canvas id="chart"></canvas></div>
+<div class="card full"><h2>Recent Test Results</h2><div style="overflow:auto"><table><thead><tr>
+<th>Time</th><th>Location</th><th>Latency</th><th>Jitter</th><th>Loss</th><th>Download</th><th>Upload</th><th>Subnet</th><th>Diagnosis</th>
+</tr></thead><tbody id="rows"></tbody></table></div></div>
+</section></main>
+<footer>Group 3: Musab Dawood (2025-APC-65) • Umar Husnain (2025-APC-56) • Atteq ur Rahman (2025-APC-61) • M. Hassan (2025-APC-102)<br>
+Supervisor: Manal Iftikhar • Institute of Data Science, UET Lahore</footer>
+<script>
+const $=id=>document.getElementById(id);
+let chart;
+const fmt=(v,u)=>v===null||v===undefined?'—':`${v} ${u}`;
+function fillLocations(locs,selected){
+  const groups={'Departments':[],'Campus Places':[],'Hostels':[],'Cafe & Points':[]};
+  const boys=['Ali Mardan Hall','Allama Iqbal Hall','Liaquat Hall','Mahmood Ghaznavi Hall','Muhammad Bin Qasim Hall','Mumtaz Hall (East & West Wings)','Quaid-e-Azam Hall','Sir Syed Hall','Zubair Hall','Abdul Sattar Edhi Hall','Sultan Mahmood Ghaznavi Hall','Khalid Hall','Tariq Hall','Usman Hall'];
+  const girls=['Al-Zohra Hall','Khadeeja Hall','Ayesha Hall','New Girls Hostel','C Hall Girls Hostel','Umer Hall','D Hall'];
+  const food=['Student Service Center (SSC)','Boys SSC Cafeteria','Girls Hostel Canteen','Hostel Mess / Dining Areas','Campus Tea & Snacks Points','General Store / Food Shops near SSC'];
+  for(const l of locs){
+    if(boys.includes(l))groups['Hostels'].push(l);
+    else if(girls.includes(l))groups['Hostels'].push(l);
+    else if(food.includes(l))groups['Cafe & Points'].push(l);
+    else if(l.startsWith('Department')||l.startsWith('Institute')||l.includes('Centre'))groups['Departments'].push(l);
+    else groups['Campus Places'].push(l);
+  }
+  $('location').innerHTML=Object.entries(groups).filter(([,v])=>v.length)
+    .map(([g,v])=>`<optgroup label="${g}">`+v.map(l=>`<option ${l===selected?'selected':''}>${l}</option>`).join('')+'</optgroup>').join('');
+}
+async function load(){
+  const [locs,health,data]=await Promise.all([
+    fetch('/api/locations').then(r=>r.json()),
+    fetch('/api/health').then(r=>r.json()),
+    fetch('/api/results').then(r=>r.json())
+  ]);
+  fillLocations(locs);
+  $('dbBadge').textContent='Database: '+health.database+' • Live dashboard';
+  render(data);
+}
+function render(data){
+  const a=data.analysis;
+  $('locations').innerHTML=a.locations.map(l=>`<div class="loc"><span class="dot ${l.status}"></span><b>${l.location}</b>
+    <small>Tests: ${l.tests}<br>Avg latency: ${fmt(l.avgLatency,'ms')}<br>Avg download: ${fmt(l.avgDownload,'Mbps')}<br>Avg loss: ${fmt(l.avgLoss,'%')}</small></div>`).join('');
+  $('prediction').textContent='Prediction: '+a.prediction;
+  $('anomalies').textContent=a.anomalies.length?`Anomaly alert: ${a.anomalies.length} unusual high-latency result(s) detected.`:'Anomaly alert: none.';
+  $('rows').innerHTML=data.results.slice(0,20).map(r=>`<tr><td>${new Date(r.createdAt).toLocaleString()}</td><td>${r.location}</td>
+    <td>${r.latency} ms</td><td>${r.jitter} ms</td><td>${r.packetLoss}%</td><td>${r.download} Mbps</td><td>${r.upload} Mbps</td>
+    <td>${r.subnet}<br><small>${r.ip||''}</small></td><td><span class="pill ${r.level}">${r.quality}/100</span><br><small>${r.diagnosis}</small></td></tr>`).join('')
+    ||'<tr><td colspan="9">No tests yet. Run the first test.</td></tr>';
+  const pts=[...data.results].reverse().slice(-40);
+  const cfg={type:'line',data:{labels:pts.map(r=>new Date(r.createdAt).toLocaleTimeString()),datasets:[
+    {label:'Latency (ms)',data:pts.map(r=>r.latency),borderColor:'#38bdf8',tension:.3},
+    {label:'Download (Mbps)',data:pts.map(r=>r.download),borderColor:'#22c55e',tension:.3},
+    {label:'Upload (Mbps)',data:pts.map(r=>r.upload),borderColor:'#f59e0b',tension:.3}]},
+    options:{responsive:true,plugins:{legend:{labels:{color:'#cbd5e1'}}},scales:{x:{ticks:{color:'#93a7c7'}},y:{ticks:{color:'#93a7c7'}}}}};
+  if(chart){chart.data=cfg.data;chart.update();}else chart=new Chart($('chart'),cfg);
+}
+async function pingOnce(seq){
+  const start=performance.now();
+  try{await fetch('/api/ping?x='+Date.now()+'-'+seq,{cache:'no-store'});return performance.now()-start;}
+  catch(e){return null;}
+}
+async function measureLatency(){
+  const rtts=[];let lost=0;
+  for(let i=0;i<20;i++){const r=await pingOnce(i);if(r===null)lost++;else rtts.push(r);
+    $('progress').style.width=(5+i*2)+'%';}
+  const latency=rtts.length?rtts.reduce((a,b)=>a+b,0)/rtts.length:2000;
+  let jitter=0;
+  for(let i=1;i<rtts.length;i++)jitter+=Math.abs(rtts[i]-rtts[i-1]);
+  jitter=rtts.length>1?jitter/(rtts.length-1):0;
+  return{latency:+latency.toFixed(1),jitter:+jitter.toFixed(1),packetLoss:+(lost/20*100).toFixed(1)};
+}
+async function measureDownload(){
+  const res=await fetch('/api/download?mb=10&x='+Date.now(),{cache:'no-store'});
+  const reader=res.body.getReader();let received=0;const start=performance.now();
+  while(true){const {done,value}=await reader.read();if(done)break;received+=value.length;}
+  const seconds=(performance.now()-start)/1000;
+  return +((received*8/1e6)/seconds).toFixed(2);
+}
+async function measureUpload(){
+  const payload=new Uint8Array(5*1024*1024);crypto.getRandomValues(payload.subarray(0,65536));for(let i=65536;i<payload.length;i+=65536)payload.set(payload.subarray(0,65536),i);
+  for(let i=0;i<payload.length;i+=65536)crypto.getRandomValues(payload.subarray(i,Math.min(i+65536,payload.length)));
+  const start=performance.now();
+  await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:payload});
+  const sec=(performance.now()-start)/1000;
+  return +(payload.byteLength*8/sec/1e6).toFixed(2);
+}
+$('run').onclick=async()=>{
+  if(gpsPlace&&$('location').value!==gpsPlace){
+    if(!confirm('Warning: GPS says you are near '+gpsPlace+', but you selected '+$('location').value+'. The test measures YOUR current connection, not the selected place. Continue anyway?'))return;
+  }
+  const btn=$('run');btn.disabled=true;btn.textContent='Testing...';
+  try{
+    $('status').textContent='Step 1/4: Measuring latency, jitter and packet loss with 20 HTTP ping requests...';
+    const a=await measureLatency();
+    $('mLatency').textContent=fmt(a.latency,'ms');$('mJitter').textContent=fmt(a.jitter,'ms');$('mLoss').textContent=fmt(a.packetLoss,'%');
+    $('status').textContent='Step 2/4: Measuring download throughput (10 MB, no cache)...';$('progress').style.width='60%';
+    const download=await measureDownload();$('mDownload').textContent=fmt(download,'Mbps')+' ('+Math.round(download*125)+' KB/s)';
+    $('status').textContent='Step 3/4: Measuring upload throughput (5 MB)...';$('progress').style.width='80%';
+    const upload=await measureUpload();$('mUpload').textContent=fmt(upload,'Mbps');
+    $('status').textContent='Step 4/4: Saving result, mapping subnet and running diagnosis...';$('progress').style.width='95%';
+    const res=await fetch('/api/results',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({location:$('location').value,...a,download,upload})});
+    const saved=await res.json();
+    if(!res.ok)throw new Error(saved.error||'Save failed');
+    $('mQuality').textContent=saved.quality+'/100';
+    $('status').innerHTML=`<b>Diagnosis:</b> ${saved.diagnosis}<br><b>Your IP:</b> ${saved.ip} &nbsp; <b>Subnet:</b> ${saved.subnet}`;
+    $('progress').style.width='100%';
+    render(await fetch('/api/results').then(r=>r.json()));
+  }catch(e){$('status').textContent='Error: '+e.message;}
+  btn.disabled=false;btn.textContent='Start Test';
+};
+$('addLoc').onclick=async()=>{const name=$('newLoc').value.trim();if(name.length<2)return;
+const r=await fetch('/api/locations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+const d=await r.json();if(r.ok){fillLocations(d.locations,name);
+$('newLoc').value='';$('status').textContent='Location added: '+name;render(await fetch('/api/results').then(x=>x.json()));}};
+setInterval(async()=>{try{render(await fetch('/api/results').then(r=>r.json()));}catch(e){}},4000);
+(function(){const c=navigator.connection;const el=document.getElementById('connInfo');
+el.textContent=c?`Type: ${c.effectiveType||'unknown'} | Downlink estimate: ${c.downlink||'?'} Mbps | RTT estimate: ${c.rtt||'?'} ms`:'Browser does not expose connection info. Run the test for real measurements.';})();
+const UET_PLACES=[
+['Hostel',31.5790,74.3528],['Institute of Business and Management (IBM)',31.5786,74.3542],
+['Architecture Department',31.5802,74.3558],['City and Regional Planning Department',31.5798,74.3558],
+['Admin Block',31.5794,74.3570],['Civil Engineering Department',31.5800,74.3572],
+['Transportation Engineering Department',31.5808,74.3564],['Lecture Theaters',31.5786,74.3572],
+['Computer Science Department',31.5778,74.3584],['Computing Block',31.5774,74.3574],
+['SSC Cafe',31.5780,74.3552],['Main Block Auditorium',31.5788,74.3592]];
+const campusBounds=L.latLngBounds([31.5745,74.3515],[31.5835,74.3625]);
+const map=L.map('map',{maxBounds:campusBounds,maxBoundsViscosity:1}).fitBounds(campusBounds);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
+L.rectangle(campusBounds,{color:'#38bdf8',weight:2,fill:false}).addTo(map);
+let gpsPlace=null;
+function selectPlace(name){const sel=document.getElementById('location');
+  for(const o of sel.options){if(o.text===name){sel.value=o.value;break;}}
+  document.getElementById('locateStatus').textContent=' Selected: '+name;}
+for(const [name,lat,lng] of UET_PLACES){L.marker([lat,lng]).addTo(map).bindPopup('<b>'+name+'</b><br>Tap to select')
+  .on('click',()=>selectPlace(name));}
+document.getElementById('locateBtn').onclick=()=>{
+  const st=document.getElementById('locateStatus');
+  if(!navigator.geolocation){st.textContent=' Geolocation is not supported by this browser.';return;}
+  st.textContent=' Asking for location permission...';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const {latitude:lat,longitude:lng,accuracy}=pos.coords;
+    L.circleMarker([lat,lng],{radius:8,color:'#22c55e'}).addTo(map).bindPopup('You are here').openPopup();
+    map.setView([lat,lng],17);
+    const R=6371000,toRad=x=>x*Math.PI/180;
+    const dist=(a,b,c,d)=>{const dLat=toRad(c-a),dLng=toRad(d-b);
+      const x=Math.sin(dLat/2)**2+Math.cos(toRad(a))*Math.cos(toRad(c))*Math.sin(dLng/2)**2;
+      return 2*R*Math.asin(Math.sqrt(x));};
+    let best=null,bestD=1e18;
+    for(const [name,plat,plng] of UET_PLACES){const d=dist(lat,lng,plat,plng);if(d<bestD){bestD=d;best=name;}}
+    if(bestD<=150){gpsPlace=best;selectPlace(best);
+      st.textContent=' GPS detected nearest place: '+best+' (about '+Math.round(bestD)+' m away, GPS accuracy '+Math.round(accuracy)+' m)';}
+    else{st.textContent=' GPS location found, but nearest listed place '+best+' is about '+Math.round(bestD)+' m away, so nothing was auto-selected. Please tap your place on the map.';}
+  },err=>{st.textContent=' Location permission denied. Please select your place from the map or list.';},
+  {enableHighAccuracy:true,timeout:10000});};
+document.getElementById('acceptBtn').onclick=()=>{document.getElementById('welcomeModal').style.display='none';};
+load().catch(e=>{$('status').textContent='Could not load dashboard: '+e.message;});
+</script></body></html>
