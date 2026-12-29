@@ -65,7 +65,13 @@ function quality(r) {
   if (r.upload < 10) s -= (10 - r.upload) * 0.5;
   return Math.max(0, Math.min(100, Math.round(s)));
 }
+async function getLocations() {
+  const rs = await db.execute('SELECT name FROM locations ORDER BY name');
+  return rs.rows.map(r => r.name);
+}
 async function initDb() {
+  await db.execute('CREATE TABLE IF NOT EXISTS locations (name TEXT PRIMARY KEY)');
+  for (const loc of LOCATIONS) await db.execute({ sql: 'INSERT OR IGNORE INTO locations (name) VALUES (?)', args: [loc] });
   await db.execute(`CREATE TABLE IF NOT EXISTS results (
     id TEXT PRIMARY KEY, location TEXT NOT NULL, latency REAL NOT NULL, jitter REAL NOT NULL,
     packet_loss REAL NOT NULL, download REAL NOT NULL, upload REAL NOT NULL,
@@ -82,9 +88,9 @@ async function allResults(limit = 300) {
   const rs = await db.execute({ sql: 'SELECT * FROM results ORDER BY created_at DESC LIMIT ?', args: [limit] });
   return rs.rows.map(rowToResult);
 }
-function analyse(rows) {
+function analyse(rows, locations) {
   const byLoc = {};
-  for (const loc of LOCATIONS) {
+  for (const loc of locations) {
     const list = rows.filter(r => r.location === loc);
     const latest = list[0] || null;
     const avg = k => list.length ? +(list.reduce((a, r) => a + r[k], 0) / list.length).toFixed(1) : null;
@@ -122,15 +128,22 @@ function analyse(rows) {
 }
 
 app.get('/api/health', (req, res) => res.json({ ok: true, database: process.env.TURSO_URL ? 'Turso (cloud)' : 'Local SQLite file', time: new Date().toISOString() }));
-app.get('/api/locations', (req, res) => res.json(LOCATIONS));
+app.get('/api/locations', async (req, res) => { try { res.json(await getLocations()); } catch (e) { res.status(500).json({ error: 'Database error' }); } });
+app.post('/api/locations', async (req, res) => {
+  const name = String((req.body || {}).name || '').trim().slice(0, 60);
+  if (name.length < 2) return res.status(400).json({ error: 'Location name too short' });
+  try { await db.execute({ sql: 'INSERT OR IGNORE INTO locations (name) VALUES (?)', args: [name] });
+    res.status(201).json({ name, locations: await getLocations() }); }
+  catch (e) { res.status(500).json({ error: 'Could not add location' }); }
+});
 app.get('/api/results', async (req, res) => {
-  try { const rows = await allResults(300); res.json({ results: rows, analysis: analyse(rows) }); }
+  try { const rows = await allResults(300); res.json({ results: rows, analysis: analyse(rows, await getLocations()) }); }
   catch (e) { console.error(e); res.status(500).json({ error: 'Database error' }); }
 });
 app.post('/api/results', async (req, res) => {
   try {
     const b = req.body || {};
-    if (!LOCATIONS.includes(b.location)) return res.status(400).json({ error: 'Invalid location' });
+    if (!(await getLocations()).includes(b.location)) return res.status(400).json({ error: 'Invalid location' });
     const latency = num(b.latency, 0, 10000), jitter = num(b.jitter, 0, 10000),
       packetLoss = num(b.packetLoss, 0, 100), download = num(b.download, 0, 10000), upload = num(b.upload, 0, 10000);
     if ([latency, jitter, packetLoss, download, upload].includes(null)) return res.status(400).json({ error: 'Invalid measurement values' });
