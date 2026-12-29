@@ -120,6 +120,7 @@ footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
 Supervisor: Manal Iftikhar • Institute of Data Science, UET Lahore</footer>
 <script>
 const $=id=>document.getElementById(id);
+document.getElementById('acceptBtn').onclick=()=>{document.getElementById('welcomeModal').style.display='none';};
 let chart;
 const fmt=(v,u)=>v===null||v===undefined?'—':`${v} ${u}`;
 function fillLocations(locs,selected){
@@ -151,8 +152,8 @@ function render(data){
   const a=data.analysis;
   $('locations').innerHTML=a.locations.map(l=>`<div class="loc"><span class="dot ${l.status}"></span><b>${l.location}</b>
     <small>Tests: ${l.tests}<br>Avg latency: ${fmt(l.avgLatency,'ms')}<br>Avg download: ${fmt(l.avgDownload,'Mbps')}<br>Avg loss: ${fmt(l.avgLoss,'%')}</small></div>`).join('');
-  $('prediction').textContent='Prediction: '+a.prediction;
-  $('anomalies').textContent=a.anomalies.length?`Anomaly alert: ${a.anomalies.length} unusual high-latency result(s) detected.`:'Anomaly alert: none.';
+  if($('prediction'))$('prediction').textContent='Prediction: '+a.prediction;
+  if($('anomalies'))$('anomalies').textContent=a.anomalies.length?`Anomaly alert: ${a.anomalies.length} unusual high-latency result(s) detected.`:'Anomaly alert: none.';
   $('rows').innerHTML=data.results.slice(0,20).map(r=>`<tr><td>${new Date(r.createdAt).toLocaleString()}</td><td>${r.location}</td>
     <td>${r.latency} ms</td><td>${r.jitter} ms</td><td>${r.packetLoss}%</td><td>${r.download} Mbps</td><td>${r.upload} Mbps</td>
     <td>${r.subnet}<br><small>${r.ip||''}</small></td><td><span class="pill ${r.level}">${r.quality}/100</span><br><small>${r.diagnosis}</small></td></tr>`).join('')
@@ -226,7 +227,7 @@ const d=await r.json();if(r.ok){fillLocations(d.locations,name);
 $('newLoc').value='';$('status').textContent='Location added: '+name;render(await fetch('/api/results').then(x=>x.json()));}};
 setInterval(async()=>{try{render(await fetch('/api/results').then(r=>r.json()));}catch(e){}},4000);
 (function(){const c=navigator.connection;const el=document.getElementById('connInfo');
-el.textContent=c?`Type: ${c.effectiveType||'unknown'} | Downlink estimate: ${c.downlink||'?'} Mbps | RTT estimate: ${c.rtt||'?'} ms`:'Browser does not expose connection info. Run the test for real measurements.';})();
+if(el)el.textContent=c?`Type: ${c.effectiveType||'unknown'} | Downlink estimate: ${c.downlink||'?'} Mbps | RTT estimate: ${c.rtt||'?'} ms`:'Browser does not expose connection info. Run the test for real measurements.';})();
 const UET_PLACES=[
 ['Hostel',31.5790,74.3528],['Institute of Business and Management (IBM)',31.5786,74.3542],
 ['Architecture Department',31.5802,74.3558],['City and Regional Planning Department',31.5798,74.3558],
@@ -263,6 +264,5 @@ document.getElementById('locateBtn').onclick=()=>{
     else{st.textContent=' GPS location found, but nearest listed place '+best+' is about '+Math.round(bestD)+' m away, so nothing was auto-selected. Please tap your place on the map.';}
   },err=>{st.textContent=' Location permission denied. Please select your place from the map or list.';},
   {enableHighAccuracy:true,timeout:10000});};
-document.getElementById('acceptBtn').onclick=()=>{document.getElementById('welcomeModal').style.display='none';};
 load().catch(e=>{$('status').textContent='Could not load dashboard: '+e.message;});
 </script></body></html>
