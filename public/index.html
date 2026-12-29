@@ -51,6 +51,12 @@ footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
 <div class="card full"><h2>Recent Test Results</h2><div style="overflow:auto"><table><thead><tr>
 <th>Time</th><th>Location</th><th>Latency</th><th>Jitter</th><th>Loss</th><th>Download</th><th>Upload</th><th>Subnet</th><th>Diagnosis</th>
 </tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="card full"><h2>UET eduroam — Connection Info</h2><div class="concepts">
+<div class="concept"><b>Your connection</b><br><span id="connInfo">Checking browser connection info...</span></div>
+<div class="concept"><b>eduroam at UET</b><br>Connect with your university credentials using WPA2-Enterprise (802.1X). Your device authenticates through RADIUS before joining the campus network.</div>
+<div class="concept"><b>How to test on eduroam</b><br>Join eduroam, select your real location above, run the test, and compare locations and peak hours on the dashboard.</div>
+<div class="concept"><b>Slow on eduroam?</b><br>High latency with good speed usually means a busy access point. Packet loss points to weak signal or interference. Move closer to the AP and test again.</div>
+</div></div>
 <div class="card full"><h2>Computer Networks Concepts Demonstrated</h2><div class="concepts">
 <div class="concept"><b>Client-Server + HTTP/HTTPS</b><br>Browser sends REST requests to the Node.js server; results are saved through an API.</div>
 <div class="concept"><b>WebSocket / TCP</b><br>Socket.IO keeps a live connection for RTT ping tests and instant dashboard updates.</div>
@@ -151,5 +157,7 @@ const r=await fetch('/api/locations',{method:'POST',headers:{'Content-Type':'app
 const d=await r.json();if(r.ok){$('location').innerHTML=d.locations.map(l=>`<option ${l===name?'selected':''}>${l}</option>`).join('');
 $('newLoc').value='';$('status').textContent='Location added: '+name;render(await fetch('/api/results').then(x=>x.json()));}};
 setInterval(async()=>{try{render(await fetch('/api/results').then(r=>r.json()));}catch(e){}},4000);
+(function(){const c=navigator.connection;const el=document.getElementById('connInfo');
+el.textContent=c?`Type: ${c.effectiveType||'unknown'} | Downlink estimate: ${c.downlink||'?'} Mbps | RTT estimate: ${c.rtt||'?'} ms`:'Browser does not expose connection info. Run the test for real measurements.';})();
 load().catch(e=>{$('status').textContent='Could not load dashboard: '+e.message;});
 </script></body></html>
