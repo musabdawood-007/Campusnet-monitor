@@ -126,13 +126,28 @@ Supervisor: Manal Iftikhar • Institute of Data Science, UET Lahore</footer>
 const $=id=>document.getElementById(id);
 let chart;
 const fmt=(v,u)=>v===null||v===undefined?'—':`${v} ${u}`;
+function fillLocations(locs,selected){
+  const groups={'Departments & Institutes':[],'Campus Places':[],'Boys Hostels':[],'Girls Hostels':[],'Food Points':[]};
+  const boys=['Ali Mardan Hall','Allama Iqbal Hall','Liaquat Hall','Mahmood Ghaznavi Hall','Muhammad Bin Qasim Hall','Mumtaz Hall (East & West Wings)','Quaid-e-Azam Hall','Sir Syed Hall','Zubair Hall','Abdul Sattar Edhi Hall','Sultan Mahmood Ghaznavi Hall','Khalid Hall','Tariq Hall','Usman Hall'];
+  const girls=['Al-Zohra Hall','Khadeeja Hall','Ayesha Hall','New Girls Hostel','C Hall Girls Hostel','Umer Hall','D Hall'];
+  const food=['Student Service Center (SSC)','Boys SSC Cafeteria','Girls Hostel Canteen','Hostel Mess / Dining Areas','Campus Tea & Snacks Points','General Store / Food Shops near SSC'];
+  for(const l of locs){
+    if(boys.includes(l))groups['Boys Hostels'].push(l);
+    else if(girls.includes(l))groups['Girls Hostels'].push(l);
+    else if(food.includes(l))groups['Food Points'].push(l);
+    else if(l.startsWith('Department')||l.startsWith('Institute')||l.includes('Centre'))groups['Departments & Institutes'].push(l);
+    else groups['Campus Places'].push(l);
+  }
+  $('location').innerHTML=Object.entries(groups).filter(([,v])=>v.length)
+    .map(([g,v])=>`<optgroup label="${g}">`+v.map(l=>`<option ${l===selected?'selected':''}>${l}</option>`).join('')+'</optgroup>').join('');
+}
 async function load(){
   const [locs,health,data]=await Promise.all([
     fetch('/api/locations').then(r=>r.json()),
     fetch('/api/health').then(r=>r.json()),
     fetch('/api/results').then(r=>r.json())
   ]);
-  $('location').innerHTML=locs.map(l=>`<option>${l}</option>`).join('');
+  fillLocations(locs);
   $('dbBadge').textContent='Database: '+health.database+' • Live dashboard';
   render(data);
 }
@@ -211,7 +226,7 @@ $('run').onclick=async()=>{
 };
 $('addLoc').onclick=async()=>{const name=$('newLoc').value.trim();if(name.length<2)return;
 const r=await fetch('/api/locations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
-const d=await r.json();if(r.ok){$('location').innerHTML=d.locations.map(l=>`<option ${l===name?'selected':''}>${l}</option>`).join('');
+const d=await r.json();if(r.ok){fillLocations(d.locations,name);
 $('newLoc').value='';$('status').textContent='Location added: '+name;render(await fetch('/api/results').then(x=>x.json()));}};
 setInterval(async()=>{try{render(await fetch('/api/results').then(r=>r.json()));}catch(e){}},4000);
 (function(){const c=navigator.connection;const el=document.getElementById('connInfo');
