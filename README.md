@@ -157,3 +157,22 @@ campusnet-monitor/
 - Email alerts for repeated red-status locations
 - Historical weekly and monthly reports
 - Deployment behind HTTPS with a reverse proxy
+
+## Live Demo
+
+**https://campusnet-monitor.vercel.app**
+
+## Proposal Completion Status
+
+| Proposal objective | Status |
+|---|---|
+| Browser test page (latency, jitter, packet loss, download, upload) | Done |
+| REST API over HTTPS | Done |
+| Database tagged by location, time and subnet | Done (Turso) |
+| Live dashboard with green/yellow/red location status | Done |
+| Rule-based layered diagnosis | Done |
+| Simple ML: busy-hour regression + anomaly detection | Done |
+| Input validation | Done |
+| WebSocket live channel | Done in local version (Socket.IO); live Vercel version uses polling because Vercel does not support WebSockets |
+| Rate limiting | Done in local server |
+| Wireshark verification | To be captured during campus demo |
