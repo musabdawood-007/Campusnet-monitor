@@ -1,0 +1,1 @@
+{"name":"campusnet-monitor","version":"1.0.0","description":"Campus Network Quality Monitoring and Diagnosis System","main":"server.js","type":"commonjs","scripts":{"start":"node server.js","dev":"node server.js"},"dependencies":{"@libsql/client":"^0.14.0","express":"^4.21.2","socket.io":"^4.8.1"}}

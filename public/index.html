@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CampusNet Monitor — Campus Network Quality</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}body{margin:0;background:#070b14;color:#e8edf7}
+header{padding:22px 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#0b1224,#111827);border-bottom:1px solid #1f2a44}
+h1{margin:0;font-size:30px}h1 span{color:#38bdf8}.sub{color:#9fb0cc;margin-top:5px}
+.badge{padding:8px 13px;border:1px solid #24406e;border-radius:999px;color:#bae6fd;height:fit-content}
+main{padding:22px 28px;max-width:1400px;margin:auto}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:18px}.card{background:#0d1528;border:1px solid #1e2b47;border-radius:18px;padding:20px}
+h2{margin:0 0 14px;font-size:19px}label{color:#9fb0cc;font-size:13px}
+select,button{width:100%;padding:13px;border-radius:12px;border:1px solid #2a3c61;background:#111c33;color:#fff;font-size:15px;margin:7px 0 14px}
+button{background:#0284c7;border-color:#0284c7;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:#0a1120;border:1px solid #1c2945;border-radius:14px;padding:14px}
+.metric b{display:block;font-size:25px;color:#7dd3fc}.metric span{color:#93a7c7;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+#status{color:#cbd5e1;line-height:1.55;min-height:48px}.bar{height:9px;background:#16233e;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:.4s}
+.locations{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.loc{background:#0a1120;border:1px solid #1c2945;border-radius:15px;padding:15px}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
+.green{background:#22c55e}.yellow{background:#eab308}.red{background:#ef4444}.grey{background:#64748b}
+.loc small{color:#93a7c7;line-height:1.5;display:block;margin-top:7px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:9px;border-bottom:1px solid #1c2945}th{color:#93a7c7}
+.pill{padding:3px 9px;border-radius:99px;font-weight:700}.pill.green{background:#14532d}.pill.yellow{background:#713f12}.pill.red{background:#7f1d1d}
+.concepts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.concept{background:#0a1120;border:1px solid #1c2945;border-radius:15px;padding:15px;line-height:1.55;color:#b8c6de}
+.concept b{color:#7dd3fc}.full{grid-column:1/-1}canvas{max-height:300px}
+footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
+@media(max-width:900px){.grid{grid-template-columns:1fr}main{padding:16px}header{padding:18px}}
+</style></head><body>
+<header><div><h1>Campus<span>Net</span> Monitor</h1><div class="sub">Campus Network Quality Monitoring and Diagnosis System • CSC-203L Computer Networks Lab</div></div>
+<div class="badge" id="dbBadge">Checking database...</div></header>
+<main>
+<section class="grid">
+<div class="card"><h2>Run Network Test</h2>
+<label>Your campus location</label><select id="location"></select>
+<button id="run">Start Test</button>
+<div class="bar"><i id="progress"></i></div>
+<p id="status">Select your location and press Start Test. The browser will measure latency, jitter, packet loss, download and upload against this server.</p>
+<div class="metrics">
+<div class="metric"><span>Latency / RTT</span><b id="mLatency">—</b></div>
+<div class="metric"><span>Jitter</span><b id="mJitter">—</b></div>
+<div class="metric"><span>Packet Loss</span><b id="mLoss">—</b></div>
+<div class="metric"><span>Quality Score</span><b id="mQuality">—</b></div>
+<div class="metric"><span>Download</span><b id="mDownload">—</b></div>
+<div class="metric"><span>Upload</span><b id="mUpload">—</b></div>
+</div></div>
+<div class="card"><h2>Live Location Dashboard</h2><div class="locations" id="locations"></div>
+<p id="prediction" style="color:#bae6fd;line-height:1.6"></p><p id="anomalies" style="color:#fca5a5;line-height:1.6"></p></div>
+<div class="card full"><h2>Network Quality Over Time</h2><canvas id="chart"></canvas></div>
+<div class="card full"><h2>Recent Test Results</h2><div style="overflow:auto"><table><thead><tr>
+<th>Time</th><th>Location</th><th>Latency</th><th>Jitter</th><th>Loss</th><th>Download</th><th>Upload</th><th>Subnet</th><th>Diagnosis</th>
+</tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="card full"><h2>Computer Networks Concepts Demonstrated</h2><div class="concepts">
+<div class="concept"><b>Client-Server + HTTP/HTTPS</b><br>Browser sends REST requests to the Node.js server; results are saved through an API.</div>
+<div class="concept"><b>WebSocket / TCP</b><br>Socket.IO keeps a live connection for RTT ping tests and instant dashboard updates.</div>
+<div class="concept"><b>Latency, Jitter, Loss</b><br>Round-trip time is measured repeatedly; variation is jitter and timed-out pings count as loss.</div>
+<div class="concept"><b>Throughput</b><br>Known-size download and upload payloads are timed to calculate Mbps.</div>
+<div class="concept"><b>IP Addressing + Subnetting</b><br>Server reads the client IP and maps it to a /24 subnet and campus VLAN label.</div>
+<div class="concept"><b>Layered Diagnosis + Security</b><br>Rules explain likely causes. API uses validation and rate limiting; Wireshark can verify packets.</div>
+</div></div>
+</section></main>
+<footer>Group 3: Musab Dawood (2025-APC-65) • Umar Husnain (2025-APC-56) • Atteq ur Rahman (2025-APC-61) • M. Hassan (2025-APC-102)<br>
+Supervisor: Manal Iftikhar • Institute of Data Science, UET Lahore</footer>
+<script>
+const $=id=>document.getElementById(id);
+const socket=io();
+let chart;
+const fmt=(v,u)=>v===null||v===undefined?'—':`${v} ${u}`;
+async function load(){
+  const [locs,health,data]=await Promise.all([
+    fetch('/api/locations').then(r=>r.json()),
+    fetch('/api/health').then(r=>r.json()),
+    fetch('/api/results').then(r=>r.json())
+  ]);
+  $('location').innerHTML=locs.map(l=>`<option>${l}</option>`).join('');
+  $('dbBadge').textContent='Database: '+health.database+' • Live updates ON';
+  render(data);
+}
+function render(data){
+  const a=data.analysis;
+  $('locations').innerHTML=a.locations.map(l=>`<div class="loc"><span class="dot ${l.status}"></span><b>${l.location}</b>
+    <small>Tests: ${l.tests}<br>Avg latency: ${fmt(l.avgLatency,'ms')}<br>Avg download: ${fmt(l.avgDownload,'Mbps')}<br>Avg loss: ${fmt(l.avgLoss,'%')}</small></div>`).join('');
+  $('prediction').textContent='Prediction: '+a.prediction;
+  $('anomalies').textContent=a.anomalies.length?`Anomaly alert: ${a.anomalies.length} unusual high-latency result(s) detected.`:'Anomaly alert: none.';
+  $('rows').innerHTML=data.results.slice(0,20).map(r=>`<tr><td>${new Date(r.createdAt).toLocaleString()}</td><td>${r.location}</td>
+    <td>${r.latency} ms</td><td>${r.jitter} ms</td><td>${r.packetLoss}%</td><td>${r.download} Mbps</td><td>${r.upload} Mbps</td>
+    <td>${r.subnet}<br><small>${r.ip||''}</small></td><td><span class="pill ${r.level}">${r.quality}/100</span><br><small>${r.diagnosis}</small></td></tr>`).join('')
+    ||'<tr><td colspan="9">No tests yet. Run the first test.</td></tr>';
+  const pts=[...data.results].reverse().slice(-40);
+  const cfg={type:'line',data:{labels:pts.map(r=>new Date(r.createdAt).toLocaleTimeString()),datasets:[
+    {label:'Latency (ms)',data:pts.map(r=>r.latency),borderColor:'#38bdf8',tension:.3},
+    {label:'Download (Mbps)',data:pts.map(r=>r.download),borderColor:'#22c55e',tension:.3},
+    {label:'Upload (Mbps)',data:pts.map(r=>r.upload),borderColor:'#f59e0b',tension:.3}]},
+    options:{responsive:true,plugins:{legend:{labels:{color:'#cbd5e1'}}},scales:{x:{ticks:{color:'#93a7c7'}},y:{ticks:{color:'#93a7c7'}}}}};
+  if(chart){chart.data=cfg.data;chart.update();}else chart=new Chart($('chart'),cfg);
+}
+function pingOnce(seq){
+  return new Promise(resolve=>{
+    const start=performance.now();let done=false;
+    const timer=setTimeout(()=>{if(!done){done=true;resolve(null);}},2000);
+    socket.emit('ping-test',{seq},()=>{if(!done){done=true;clearTimeout(timer);resolve(performance.now()-start);}});
+  });
+}
+async function measureLatency(){
+  const rtts=[];let lost=0;
+  for(let i=0;i<20;i++){const r=await pingOnce(i);if(r===null)lost++;else rtts.push(r);
+    $('progress').style.width=(5+i*2)+'%';}
+  const latency=rtts.length?rtts.reduce((a,b)=>a+b,0)/rtts.length:2000;
+  let jitter=0;
+  for(let i=1;i<rtts.length;i++)jitter+=Math.abs(rtts[i]-rtts[i-1]);
+  jitter=rtts.length>1?jitter/(rtts.length-1):0;
+  return{latency:+latency.toFixed(1),jitter:+jitter.toFixed(1),packetLoss:+(lost/20*100).toFixed(1)};
+}
+async function measureDownload(){
+  const start=performance.now();
+  const res=await fetch('/api/download?mb=5&x='+Date.now(),{cache:'no-store'});
+  const buf=await res.arrayBuffer();
+  const sec=(performance.now()-start)/1000;
+  return +(buf.byteLength*8/sec/1e6).toFixed(2);
+}
+async function measureUpload(){
+  const payload=new Uint8Array(2*1024*1024);
+  for(let i=0;i<payload.length;i+=65536)crypto.getRandomValues(payload.subarray(i,Math.min(i+65536,payload.length)));
+  const start=performance.now();
+  await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:payload});
+  const sec=(performance.now()-start)/1000;
+  return +(payload.byteLength*8/sec/1e6).toFixed(2);
+}
+$('run').onclick=async()=>{
+  const btn=$('run');btn.disabled=true;btn.textContent='Testing...';
+  try{
+    $('status').textContent='Step 1/4: Measuring latency, jitter and packet loss with 20 WebSocket pings...';
+    const a=await measureLatency();
+    $('mLatency').textContent=fmt(a.latency,'ms');$('mJitter').textContent=fmt(a.jitter,'ms');$('mLoss').textContent=fmt(a.packetLoss,'%');
+    $('status').textContent='Step 2/4: Measuring download throughput (5 MB)...';$('progress').style.width='60%';
+    const download=await measureDownload();$('mDownload').textContent=fmt(download,'Mbps');
+    $('status').textContent='Step 3/4: Measuring upload throughput (2 MB)...';$('progress').style.width='80%';
+    const upload=await measureUpload();$('mUpload').textContent=fmt(upload,'Mbps');
+    $('status').textContent='Step 4/4: Saving result, mapping subnet and running diagnosis...';$('progress').style.width='95%';
+    const res=await fetch('/api/results',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({location:$('location').value,...a,download,upload})});
+    const saved=await res.json();
+    if(!res.ok)throw new Error(saved.error||'Save failed');
+    $('mQuality').textContent=saved.quality+'/100';
+    $('status').innerHTML=`<b>Diagnosis:</b> ${saved.diagnosis}<br><b>Your IP:</b> ${saved.ip} &nbsp; <b>Subnet:</b> ${saved.subnet}`;
+    $('progress').style.width='100%';
+    render(await fetch('/api/results').then(r=>r.json()));
+  }catch(e){$('status').textContent='Error: '+e.message;}
+  btn.disabled=false;btn.textContent='Start Test';
+};
+socket.on('new-result',async()=>{render(await fetch('/api/results').then(r=>r.json()));});
+load().catch(e=>{$('status').textContent='Could not load dashboard: '+e.message;});
+</script></body></html>
