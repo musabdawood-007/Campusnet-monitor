@@ -138,6 +138,9 @@ async function measureUpload(){
   return +(payload.byteLength*8/sec/1e6).toFixed(2);
 }
 $('run').onclick=async()=>{
+  if(gpsPlace&&$('location').value!==gpsPlace){
+    if(!confirm('Warning: GPS says you are near '+gpsPlace+', but you selected '+$('location').value+'. The test measures YOUR current connection, not the selected place. Continue anyway?'))return;
+  }
   const btn=$('run');btn.disabled=true;btn.textContent='Testing...';
   try{
     $('status').textContent='Step 1/4: Measuring latency, jitter and packet loss with 20 HTTP ping requests...';
@@ -177,6 +180,7 @@ const campusBounds=L.latLngBounds([31.5745,74.3515],[31.5835,74.3625]);
 const map=L.map('map',{maxBounds:campusBounds,maxBoundsViscosity:1}).fitBounds(campusBounds);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
 L.rectangle(campusBounds,{color:'#38bdf8',weight:2,fill:false}).addTo(map);
+let gpsPlace=null;
 function selectPlace(name){const sel=document.getElementById('location');
   for(const o of sel.options){if(o.text===name){sel.value=o.value;break;}}
   document.getElementById('locateStatus').textContent=' Selected: '+name;}
@@ -196,7 +200,7 @@ document.getElementById('locateBtn').onclick=()=>{
       return 2*R*Math.asin(Math.sqrt(x));};
     let best=null,bestD=1e18;
     for(const [name,plat,plng] of UET_PLACES){const d=dist(lat,lng,plat,plng);if(d<bestD){bestD=d;best=name;}}
-    if(bestD<=150){selectPlace(best);
+    if(bestD<=150){gpsPlace=best;selectPlace(best);
       st.textContent=' GPS detected nearest place: '+best+' (about '+Math.round(bestD)+' m away, GPS accuracy '+Math.round(accuracy)+' m)';}
     else{st.textContent=' GPS location found, but nearest listed place '+best+' is about '+Math.round(bestD)+' m away, so nothing was auto-selected. Please tap your place on the map.';}
   },err=>{st.textContent=' Location permission denied. Please select your place from the map or list.';},
