@@ -4,8 +4,8 @@
   "description": "Campus Network Quality Monitoring and Diagnosis System",
   "type": "commonjs",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
+    "start": "node local-server.js",
+    "dev": "node local-server.js"
   },
   "dependencies": {
     "@libsql/client": "^0.14.0",
