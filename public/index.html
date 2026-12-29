@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CampusNet Monitor — Campus Network Quality</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>#map{height:380px;border-radius:14px;z-index:1}.leaflet-container{background:#0b1224}</style>
 <style>
 *{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}body{margin:0;background:#070b14;color:#e8edf7}
 header{padding:22px 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#0b1224,#111827);border-bottom:1px solid #1f2a44}
@@ -51,6 +54,10 @@ footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
 <div class="card full"><h2>Recent Test Results</h2><div style="overflow:auto"><table><thead><tr>
 <th>Time</th><th>Location</th><th>Latency</th><th>Jitter</th><th>Loss</th><th>Download</th><th>Upload</th><th>Subnet</th><th>Diagnosis</th>
 </tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="card full"><h2>UET Lahore Main Campus Map</h2>
+<p class="muted">Allow location permission to detect your nearest campus place, or tap a marker to select it.</p>
+<button id="locateBtn" style="width:auto;padding:12px 18px;margin:0 0 12px">Use My Location</button>
+<span id="locateStatus" class="muted"></span><div id="map"></div></div>
 <div class="card full"><h2>UET eduroam — Connection Info</h2><div class="concepts">
 <div class="concept"><b>Your connection</b><br><span id="connInfo">Checking browser connection info...</span></div>
 <div class="concept"><b>eduroam at UET</b><br>Connect with your university credentials using WPA2-Enterprise (802.1X). Your device authenticates through RADIUS before joining the campus network.</div>
@@ -159,5 +166,34 @@ $('newLoc').value='';$('status').textContent='Location added: '+name;render(awai
 setInterval(async()=>{try{render(await fetch('/api/results').then(r=>r.json()));}catch(e){}},4000);
 (function(){const c=navigator.connection;const el=document.getElementById('connInfo');
 el.textContent=c?`Type: ${c.effectiveType||'unknown'} | Downlink estimate: ${c.downlink||'?'} Mbps | RTT estimate: ${c.rtt||'?'} ms`:'Browser does not expose connection info. Run the test for real measurements.';})();
+const UET_PLACES=[
+['Admin Block',31.5796,74.3568],['Institute of Business and Management (IBM)',31.5784,74.3596],
+['Architecture Department',31.5804,74.3554],['City and Regional Planning Department',31.5800,74.3546],
+['Computer Science Department',31.5778,74.3582],['Lecture Theaters',31.5788,74.3574],
+['Civil Engineering Department',31.5808,74.3578],['Transportation Engineering Department',31.5814,74.3562],
+['SSC Cafe',31.5782,74.3560],['Computing Block',31.5774,74.3572],['Main Block Auditorium',31.5792,74.3588]];
+const campusBounds=L.latLngBounds([31.5745,74.3515],[31.5835,74.3625]);
+const map=L.map('map',{maxBounds:campusBounds,maxBoundsViscosity:1}).fitBounds(campusBounds);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
+L.rectangle(campusBounds,{color:'#38bdf8',weight:2,fill:false}).addTo(map);
+function selectPlace(name){const sel=document.getElementById('location');
+  for(const o of sel.options){if(o.text===name){sel.value=o.value;break;}}
+  document.getElementById('locateStatus').textContent=' Selected: '+name;}
+for(const [name,lat,lng] of UET_PLACES){L.marker([lat,lng]).addTo(map).bindPopup('<b>'+name+'</b><br>Tap to select')
+  .on('click',()=>selectPlace(name));}
+document.getElementById('locateBtn').onclick=()=>{
+  const st=document.getElementById('locateStatus');
+  if(!navigator.geolocation){st.textContent=' Geolocation is not supported by this browser.';return;}
+  st.textContent=' Asking for location permission...';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const {latitude:lat,longitude:lng,accuracy}=pos.coords;
+    L.circleMarker([lat,lng],{radius:8,color:'#22c55e'}).addTo(map).bindPopup('You are here').openPopup();
+    map.setView([lat,lng],17);
+    let best=null,bestD=1e18;
+    for(const [name,plat,plng] of UET_PLACES){const d=(lat-plat)**2+(lng-plng)**2;if(d<bestD){bestD=d;best=name;}}
+    selectPlace(best);
+    st.textContent=' Nearest place detected: '+best+' (accuracy about '+Math.round(accuracy)+' m)';
+  },err=>{st.textContent=' Location permission denied. Please select your place from the map or list.';},
+  {enableHighAccuracy:true,timeout:10000});};
 load().catch(e=>{$('status').textContent='Could not load dashboard: '+e.message;});
 </script></body></html>

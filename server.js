@@ -14,7 +14,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 const PORT = Number(process.env.PORT || 3000);
-const LOCATIONS = ["Admin Block", "Institute of Business and Management (IBM)", "Architecture Department", "City and Regional Planning Department", "Computer Science Department", "Lecture Theaters", "Civil Engineering Department", "Transportation Engineering Department", "SSE Cafe", "Girls Computing Block", "Main Block Auditorium"];
+const LOCATIONS = ["Admin Block", "Institute of Business and Management (IBM)", "Architecture Department", "City and Regional Planning Department", "Computer Science Department", "Lecture Theaters", "Civil Engineering Department", "Transportation Engineering Department", "SSC Cafe", "Computing Block", "Main Block Auditorium"];
 
 const db = createClient({
   url: process.env.TURSO_URL || 'file:campusnet.db',
