@@ -1,12 +1,13 @@
 const crypto = require('crypto');
-const { createClient } = require('@libsql/client');
-const db = createClient({ url: process.env.TURSO_URL, authToken: process.env.TURSO_AUTH_TOKEN });
+const { createClient } = require('@libsql/client/web');
+let _db;
+function db(){ if(!_db){ if(!process.env.TURSO_URL) throw new Error('TURSO_URL env var is missing in Vercel settings'); _db=createClient({ url: process.env.TURSO_URL, authToken: process.env.TURSO_AUTH_TOKEN }); } return _db; }
 const DEFAULTS = ['Main Library','CS Block','Engineering Block','Hostel','Cafeteria','Main Gate','Lecture Hall A','Admin Block'];
 let ready;
 async function init(){ if(!ready){ ready=(async()=>{
-  await db.execute('CREATE TABLE IF NOT EXISTS locations (name TEXT PRIMARY KEY)');
-  for(const l of DEFAULTS) await db.execute({sql:'INSERT OR IGNORE INTO locations (name) VALUES (?)',args:[l]});
-  await db.execute(`CREATE TABLE IF NOT EXISTS results (id TEXT PRIMARY KEY, location TEXT NOT NULL, latency REAL NOT NULL, jitter REAL NOT NULL, packet_loss REAL NOT NULL, download REAL NOT NULL, upload REAL NOT NULL, ip TEXT, subnet TEXT, quality INTEGER, diagnosis TEXT, level TEXT, created_at TEXT NOT NULL)`);
+  await db().execute('CREATE TABLE IF NOT EXISTS locations (name TEXT PRIMARY KEY)');
+  for(const l of DEFAULTS) await db().execute({sql:'INSERT OR IGNORE INTO locations (name) VALUES (?)',args:[l]});
+  await db().execute(`CREATE TABLE IF NOT EXISTS results (id TEXT PRIMARY KEY, location TEXT NOT NULL, latency REAL NOT NULL, jitter REAL NOT NULL, packet_loss REAL NOT NULL, download REAL NOT NULL, upload REAL NOT NULL, ip TEXT, subnet TEXT, quality INTEGER, diagnosis TEXT, level TEXT, created_at TEXT NOT NULL)`);
 })(); } return ready; }
 const cleanIp=ip=>String(ip||'').replace('::ffff:','');
 function subnetOf(ip){const p=cleanIp(ip).split('.');return p.length===4?`${p[0]}.${p[1]}.${p[2]}.0/24`:'Unknown subnet';}
@@ -20,7 +21,7 @@ function diagnose(r){
 function quality(r){let s=100;s-=Math.min(35,Math.max(0,r.latency-40)/6);s-=Math.min(20,r.jitter/3);s-=Math.min(30,r.packetLoss*2.5);
   if(r.download<25)s-=(25-r.download)*0.7;if(r.upload<10)s-=(10-r.upload)*0.5;return Math.max(0,Math.min(100,Math.round(s)));}
 const row=r=>({id:r.id,location:r.location,latency:+r.latency,jitter:+r.jitter,packetLoss:+r.packet_loss,download:+r.download,upload:+r.upload,ip:r.ip,subnet:r.subnet,quality:+r.quality,diagnosis:r.diagnosis,level:r.level,createdAt:r.created_at});
-async function locations(){const rs=await db.execute('SELECT name FROM locations ORDER BY name');return rs.rows.map(r=>r.name);}
+async function locations(){const rs=await db().execute('SELECT name FROM locations ORDER BY name');return rs.rows.map(r=>r.name);}
 function analyse(rows,locs){const byLoc={};
   for(const loc of locs){const list=rows.filter(r=>r.location===loc);const latest=list[0]||null;
     const avg=k=>list.length?+(list.reduce((a,r)=>a+r[k],0)/list.length).toFixed(1):null;
@@ -53,10 +54,10 @@ module.exports=async(req,res)=>{
     if(route==='locations'&&req.method==='GET')return res.json(await locations());
     if(route==='locations'&&req.method==='POST'){const name=String((req.body||{}).name||'').trim().slice(0,60);
       if(name.length<2)return res.status(400).json({error:'Location name too short'});
-      await db.execute({sql:'INSERT OR IGNORE INTO locations (name) VALUES (?)',args:[name]});
+      await db().execute({sql:'INSERT OR IGNORE INTO locations (name) VALUES (?)',args:[name]});
       return res.status(201).json({name,locations:await locations()});}
     if(route==='results'&&req.method==='GET'){
-      const rs=await db.execute('SELECT * FROM results ORDER BY created_at DESC LIMIT 300');
+      const rs=await db().execute('SELECT * FROM results ORDER BY created_at DESC LIMIT 300');
       const rows=rs.rows.map(row);return res.json({results:rows,analysis:analyse(rows,await locations())});}
     if(route==='results'&&req.method==='POST'){const b=req.body||{};
       if(!(await locations()).includes(b.location))return res.status(400).json({error:'Invalid location'});
@@ -66,7 +67,7 @@ module.exports=async(req,res)=>{
       const ip=cleanIp((req.headers['x-forwarded-for']||'').split(',')[0]);
       const base={location:b.location,latency,jitter,packetLoss,download,upload};const d=diagnose(base);
       const result={id:crypto.randomUUID(),...base,ip,subnet:subnetOf(ip),quality:quality(base),diagnosis:d.text,level:d.level,createdAt:new Date().toISOString()};
-      await db.execute({sql:`INSERT INTO results (id,location,latency,jitter,packet_loss,download,upload,ip,subnet,quality,diagnosis,level,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      await db().execute({sql:`INSERT INTO results (id,location,latency,jitter,packet_loss,download,upload,ip,subnet,quality,diagnosis,level,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         args:[result.id,result.location,latency,jitter,packetLoss,download,upload,ip,result.subnet,result.quality,d.text,d.level,result.createdAt]});
       return res.status(201).json(result);}
     return res.status(404).json({error:'Not found'});
