@@ -2,7 +2,6 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CampusNet Monitor — Campus Network Quality</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="/socket.io/socket.io.js"></script>
 <style>
 *{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}body{margin:0;background:#070b14;color:#e8edf7}
 header{padding:22px 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#0b1224,#111827);border-bottom:1px solid #1f2a44}
@@ -65,7 +64,6 @@ footer{color:#7d90b2;text-align:center;padding:24px;line-height:1.6}
 Supervisor: Manal Iftikhar • Institute of Data Science, UET Lahore</footer>
 <script>
 const $=id=>document.getElementById(id);
-const socket=io();
 let chart;
 const fmt=(v,u)=>v===null||v===undefined?'—':`${v} ${u}`;
 async function load(){
@@ -75,7 +73,7 @@ async function load(){
     fetch('/api/results').then(r=>r.json())
   ]);
   $('location').innerHTML=locs.map(l=>`<option>${l}</option>`).join('');
-  $('dbBadge').textContent='Database: '+health.database+' • Live updates ON';
+  $('dbBadge').textContent='Database: '+health.database+' • Live dashboard';
   render(data);
 }
 function render(data){
@@ -96,12 +94,10 @@ function render(data){
     options:{responsive:true,plugins:{legend:{labels:{color:'#cbd5e1'}}},scales:{x:{ticks:{color:'#93a7c7'}},y:{ticks:{color:'#93a7c7'}}}}};
   if(chart){chart.data=cfg.data;chart.update();}else chart=new Chart($('chart'),cfg);
 }
-function pingOnce(seq){
-  return new Promise(resolve=>{
-    const start=performance.now();let done=false;
-    const timer=setTimeout(()=>{if(!done){done=true;resolve(null);}},2000);
-    socket.emit('ping-test',{seq},()=>{if(!done){done=true;clearTimeout(timer);resolve(performance.now()-start);}});
-  });
+async function pingOnce(seq){
+  const start=performance.now();
+  try{await fetch('/api/ping?x='+Date.now()+'-'+seq,{cache:'no-store'});return performance.now()-start;}
+  catch(e){return null;}
 }
 async function measureLatency(){
   const rtts=[];let lost=0;
@@ -131,7 +127,7 @@ async function measureUpload(){
 $('run').onclick=async()=>{
   const btn=$('run');btn.disabled=true;btn.textContent='Testing...';
   try{
-    $('status').textContent='Step 1/4: Measuring latency, jitter and packet loss with 20 WebSocket pings...';
+    $('status').textContent='Step 1/4: Measuring latency, jitter and packet loss with 20 HTTP ping requests...';
     const a=await measureLatency();
     $('mLatency').textContent=fmt(a.latency,'ms');$('mJitter').textContent=fmt(a.jitter,'ms');$('mLoss').textContent=fmt(a.packetLoss,'%');
     $('status').textContent='Step 2/4: Measuring download throughput (5 MB)...';$('progress').style.width='60%';
@@ -154,6 +150,6 @@ $('addLoc').onclick=async()=>{const name=$('newLoc').value.trim();if(name.length
 const r=await fetch('/api/locations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
 const d=await r.json();if(r.ok){$('location').innerHTML=d.locations.map(l=>`<option ${l===name?'selected':''}>${l}</option>`).join('');
 $('newLoc').value='';$('status').textContent='Location added: '+name;render(await fetch('/api/results').then(x=>x.json()));}};
-socket.on('new-result',async()=>{render(await fetch('/api/results').then(r=>r.json()));});
+setInterval(async()=>{try{render(await fetch('/api/results').then(r=>r.json()));}catch(e){}},4000);
 load().catch(e=>{$('status').textContent='Could not load dashboard: '+e.message;});
 </script></body></html>
