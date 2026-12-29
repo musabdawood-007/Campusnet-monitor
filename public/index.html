@@ -127,15 +127,15 @@ const $=id=>document.getElementById(id);
 let chart;
 const fmt=(v,u)=>v===null||v===undefined?'—':`${v} ${u}`;
 function fillLocations(locs,selected){
-  const groups={'Departments & Institutes':[],'Campus Places':[],'Boys Hostels':[],'Girls Hostels':[],'Food Points':[]};
+  const groups={'Departments':[],'Campus Places':[],'Hostels':[],'Cafe & Points':[]};
   const boys=['Ali Mardan Hall','Allama Iqbal Hall','Liaquat Hall','Mahmood Ghaznavi Hall','Muhammad Bin Qasim Hall','Mumtaz Hall (East & West Wings)','Quaid-e-Azam Hall','Sir Syed Hall','Zubair Hall','Abdul Sattar Edhi Hall','Sultan Mahmood Ghaznavi Hall','Khalid Hall','Tariq Hall','Usman Hall'];
   const girls=['Al-Zohra Hall','Khadeeja Hall','Ayesha Hall','New Girls Hostel','C Hall Girls Hostel','Umer Hall','D Hall'];
   const food=['Student Service Center (SSC)','Boys SSC Cafeteria','Girls Hostel Canteen','Hostel Mess / Dining Areas','Campus Tea & Snacks Points','General Store / Food Shops near SSC'];
   for(const l of locs){
-    if(boys.includes(l))groups['Boys Hostels'].push(l);
-    else if(girls.includes(l))groups['Girls Hostels'].push(l);
-    else if(food.includes(l))groups['Food Points'].push(l);
-    else if(l.startsWith('Department')||l.startsWith('Institute')||l.includes('Centre'))groups['Departments & Institutes'].push(l);
+    if(boys.includes(l))groups['Hostels'].push(l);
+    else if(girls.includes(l))groups['Hostels'].push(l);
+    else if(food.includes(l))groups['Cafe & Points'].push(l);
+    else if(l.startsWith('Department')||l.startsWith('Institute')||l.includes('Centre'))groups['Departments'].push(l);
     else groups['Campus Places'].push(l);
   }
   $('location').innerHTML=Object.entries(groups).filter(([,v])=>v.length)
