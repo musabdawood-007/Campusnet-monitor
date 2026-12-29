@@ -102,7 +102,7 @@ let chart;
 const fmt=(v,u)=>v===null||v===undefined?'—':`${v} ${u}`;
 function fillLocations(locs,selected){
   const groups={'Departments':[],'Campus Places':[],'Hostels':[],'Cafe & Points':[]};
-  const boys=['Ali Mardan Hall','Allama Iqbal Hall','Liaquat Hall','Mahmood Ghaznavi Hall','Muhammad Bin Qasim Hall','Mumtaz Hall (East & West Wings)','Quaid-e-Azam Hall','Sir Syed Hall','Zubair Hall','Abdul Sattar Edhi Hall','Sultan Mahmood Ghaznavi Hall','Khalid Hall','Tariq Hall','Usman Hall'];
+  const boys=['Ali Mardan Hall','Allama Iqbal Hall','Liaquat Hall','Mahmood Ghaznavi Hall','Muhammad Bin Qasim Hall','Mumtaz Hall (East & West Wings)','Quaid-e-Azam Hall','Sir Syed Hall','Zubair Hall','Abdul Sattar Edhi Hall','Sultan Mahmood Ghaznavi Hall','Khalid Hall','Tariq Hall'];
   const girls=['Al-Zohra Hall','Khadeeja Hall','Ayesha Hall','New Girls Hostel','C Hall Girls Hostel','Umer Hall','D Hall'];
   const food=['Student Service Center (SSC)','Boys SSC Cafeteria','Girls Hostel Canteen','Hostel Mess / Dining Areas','Campus Tea & Snacks Points','General Store / Food Shops near SSC'];
   for(const l of locs){
@@ -206,7 +206,7 @@ setInterval(async()=>{try{render(await fetch('/api/results').then(r=>r.json()));
 (function(){const c=navigator.connection;const el=document.getElementById('connInfo');
 if(el)el.textContent=c?`Type: ${c.effectiveType||'unknown'} | Downlink estimate: ${c.downlink||'?'} Mbps | RTT estimate: ${c.rtt||'?'} ms`:'Browser does not expose connection info. Run the test for real measurements.';})();
 const UET_PLACES=[
-['Hostel',31.5790,74.3528],['Institute of Business and Management (IBM)',31.5786,74.3542],
+['Muhammad Bin Qasim Hall',31.5790,74.3528],['Institute of Business and Management (IBM)',31.5786,74.3542],
 ['Architecture Department',31.5802,74.3558],['City and Regional Planning Department',31.5798,74.3558],
 ['Admin Block',31.5794,74.3570],['Civil Engineering Department',31.5800,74.3572],
 ['Transportation Engineering Department',31.5808,74.3564],['Lecture Theaters',31.5786,74.3572],
